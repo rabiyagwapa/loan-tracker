@@ -1148,7 +1148,9 @@ function saveSingleChecklistItem() {
   saveState();
   closeModal();
   state.activeTab = "schedule";
+  document.addEventListener('DOMContentLoaded', function() {
   render();
+});
 }
 
 function openEditAccountModal(accountId) {
