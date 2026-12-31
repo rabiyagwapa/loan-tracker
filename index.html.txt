@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Loan & Collectibles Check-Check Tracker</title>
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230f766e' width='192' height='192'/><text x='50%' y='50%' font-size='100' fill='white' text-anchor='middle' dominant-baseline='middle'>💰</text></svg>">
+
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #0f766e;
+    --primary-light: #ccfbf1;
+    --primary-dark: #115e59;
+    --collect: #0369a1;
+    --collect-bg: #e0f2fe;
+    --personal: #b91c1c;
+    --personal-bg: #fee2e2;
+    --spay: #c2410c;
+    --spay-bg: #ffedd5;
+    --done: #15803d;
+    --done-bg: #dcfce7;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 92px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #fff;
+    padding: 16px 16px 18px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .header-top {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-top h1 {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .header-top p {
+    margin: 2px 0 0;
+    font-size: 0.76rem;
+    color: #94a3b8;
+  }
+  .header-add-btn {
+    background: #14b8a6;
+    color: #042f2e;
+    border: none;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(20, 184, 166, 0.35);
+  }
+  .header-add-btn:active { transform: scale(0.96); }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 14px 14px 0;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .summary-card.full {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f0fdfa;
+    border-color: #99f6e4;
+  }
+  .summary-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+  .summary-val {
+    font-size: 1.22rem;
+    font-weight: 800;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-sub {
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .val-collect { color: var(--collect); }
+  .val-personal { color: var(--personal); }
+  .val-done { color: var(--done); }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: #e2e8f0;
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 9px 6px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 16px 2px 8px;
+  }
+  .section-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .section-total {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .check-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    box-shadow: var(--shadow);
+    transition: background 0.15s ease, opacity 0.15s ease;
+  }
+  .check-row.checked {
+    background: var(--surface-muted);
+    opacity: 0.68;
+  }
+  .check-main {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .checkbox-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #fff;
+    font-weight: 800;
+    transition: all 0.15s ease;
+  }
+  .check-row.checked .checkbox-box {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .check-info { flex: 1; min-width: 0; }
+  .check-title {
+    font-weight: 700;
+    font-size: 0.91rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .check-row.checked .check-title {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .check-amount {
+    font-weight: 800;
+    font-size: 0.94rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  .pill {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .pill-collect { background: var(--collect-bg); color: var(--collect); }
+  .pill-personal { background: var(--personal-bg); color: var(--personal); }
+  .pill-spay { background: var(--spay-bg); color: var(--spay); }
+  .pill-done { background: var(--done-bg); color: var(--done); }
+
+  .account-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .account-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .account-name {
+    font-size: 0.98rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .account-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .account-bal {
+    text-align: right;
+  }
+  .account-bal-val {
+    font-size: 1.02rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .account-bal-lbl {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+  .progress-wrap {
+    margin: 10px 0 10px;
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+  .account-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .action-group {
+    display: flex;
+    gap: 6px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .btn-danger {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .panel h3 {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+  input, select {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 0.88rem;
+    background: #fff;
+    color: var(--text);
+    width: 100%;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .empty-msg {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px dashed var(--border);
+  }
+
+  /* Modal Styles */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 600px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal-card {
+    background: var(--surface);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px 16px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .close-modal {
+    background: #f1f5f9;
+    border: none;
+    border-radius: 999px;
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    color: #475569;
+  }
+  .hint-text {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>Check-Check Loan & Collectibles</h1>
+      <p>Tap to check off • Edit or add loans anytime</p>
+    </div>
+    <button class="header-add-btn" onclick="openAddModal()">+ Add New</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="summary-grid" id="summaryGrid"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="schedule">Checklist</button>
+    <button class="tab-btn" data-tab="collectibles">Collectibles</button>
+    <button class="tab-btn" data-tab="personal">Personal</button>
+    <button class="tab-btn" data-tab="manage">Manage</button>
+  </div>
+
+  <div id="tabContent"></div>
+</div>
+
+<!-- Modal Container -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="handleBackdropClick(event)">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+const STORAGE_KEY_V2 = "loan_collectibles_tracker_v2";
+const STORAGE_KEY_V1 = "loan_collectibles_tracker_v1";
+
+const DEFAULT_ACCOUNTS = [
+  // Client Collectibles
+  { id: "c1", name: "Senna", category: "collectible", principal: 5000, installment: 470.00, totalTerms: 13, paidTerms: 5, scheduleLabel: "Weekly (Mon)", nextDue: "Dec 7, 2026", notes: "Weekly until Jan 18 (13 weeks)" },
+  { id: "c6", name: "Raylord", category: "collectible", principal: 12000, installment: 2540.00, totalTerms: 6, paidTerms: 0, scheduleLabel: "Every 10th", nextDue: "Dec 10, 2026", notes: "6 monthly installments" },
+  { id: "c2", name: "Lyn", category: "collectible", principal: 3000, installment: 1295.00, totalTerms: 3, paidTerms: 1, scheduleLabel: "Every 22nd", nextDue: "Dec 22, 2026", notes: "Net collectible (₱1,340 gross)" },
+  { id: "c4", name: "Josephine", category: "collectible", principal: 10000, installment: 2100.00, totalTerms: 6, paidTerms: 1, scheduleLabel: "Every 22nd", nextDue: "Dec 22, 2026", notes: "Net collectible (₱2,150 gross)" },
+  { id: "c8", name: "Roweliza", category: "collectible", principal: 25000, installment: 9800.00, totalTerms: 3, paidTerms: 0, scheduleLabel: "Every 24th", nextDue: "Dec 24, 2026", notes: "Starts Dec 24 (cut already factored)" },
+  { id: "c9", name: "Ramil", category: "collectible", principal: 5000, installment: 1986.00, totalTerms: 3, paidTerms: 0, scheduleLabel: "Every 30th", nextDue: "Dec 30, 2026", notes: "Starts Dec 30 (cut already factored)" },
+  { id: "c5", name: "Ramy", category: "collectible", principal: 4000, installment: 1600.00, totalTerms: 3, paidTerms: 1, scheduleLabel: "Every 4th", nextDue: "Jan 4, 2027", notes: "Started Dec 4 (1/3 paid)" },
+  { id: "c7", name: "Manuel", category: "collectible", principal: 15000, installment: 3166.00, totalTerms: 6, paidTerms: 0, scheduleLabel: "Every 4th", nextDue: "Jan 4, 2027", notes: "Starts Jan 4 (cut already factored)" },
+  { id: "c3", name: "Client 3", category: "collectible", principal: 7000, installment: 7600.00, totalTerms: 1, paidTerms: 1, scheduleLabel: "One-time (Dec 1)", nextDue: "Settled", notes: "Paid Dec 1 (₱8,000 gross)" },
+  { id: "c10", name: "Mia", category: "collectible", principal: 0, installment: 0, totalTerms: 1, paidTerms: 0, scheduleLabel: "Pending", nextDue: "TBD", notes: "Client 10" },
+  { id: "camp", name: "Campaner", category: "collectible", principal: 8000, installment: 3126.00, totalTerms: 3, paidTerms: 0, scheduleLabel: "Every 22nd", nextDue: "Jan 22, 2027", notes: "3 monthly installments" },
+  { id: "sher", name: "Sheralyn", category: "collectible", principal: 12000, installment: 2623.00, totalTerms: 6, paidTerms: 0, scheduleLabel: "Every 23rd", nextDue: "Jan 23, 2027", notes: "6 monthly installments" },
+
+  // Personal Loans (all named "Mel")
+  { id: "p2", name: "Mel 2", category: "personal", principal: 10000, installment: 1191.69, totalTerms: 12, paidTerms: 1, scheduleLabel: "Every 11th", nextDue: "Dec 11, 2026", notes: "Personal loan (no cut)" },
+  { id: "p1", name: "Mel 1", category: "personal", principal: 6000, installment: 1180.19, totalTerms: 6, paidTerms: 1, scheduleLabel: "Every 15th", nextDue: "Dec 15, 2026", notes: "Personal loan" },
+  { id: "p3", name: "Mel 3", category: "personal", principal: 5000, installment: 961.80, totalTerms: 6, paidTerms: 0, scheduleLabel: "Every 4th", nextDue: "Jan 4, 2027", notes: "First payment Jan 4, 2027" },
+  { id: "p4", name: "Mel 4", category: "personal", principal: 10000, installment: 2077.00, totalTerms: 6, paidTerms: 0, scheduleLabel: "Every 13th", nextDue: "Jan 13, 2027", notes: "6 monthly installments" },
+
+  // SPayLater
+  { id: "s1", name: "SPayLater: Berocca & Bag", category: "spaylater", principal: 0, installment: 582.66, totalTerms: 3, paidTerms: 2, scheduleLabel: "Every 5th", nextDue: "Jan 5, 2027", notes: "Dec 5 paid • Final installment Jan 5" },
+  { id: "s2", name: "SPayLater: Realme Phone", category: "spaylater", principal: 0, installment: 959.85, totalTerms: 12, paidTerms: 5, scheduleLabel: "Every 5th", nextDue: "Jan 5, 2027", notes: "Dec 5 paid" },
+  { id: "s3", name: "SPayLater: Shoes", category: "spaylater", principal: 0, installment: 1144.28, totalTerms: 6, paidTerms: 1, scheduleLabel: "Every 5th", nextDue: "Jan 5, 2027", notes: "Dec 5 paid" }
+];
+
+const DEFAULT_CHECKLIST = [
+  // Mid-December (Dec 7 - 15)
+  { id: "chk_dec7_c1", group: "Mid-December (Dec 7–15)", date: "Dec 7", accountId: "c1", label: "Senna — Weekly Collectible (6/13)", amount: 470.00, checked: false },
+  { id: "chk_dec10_c6", group: "Mid-December (Dec 7–15)", date: "Dec 10", accountId: "c6", label: "Raylord — Monthly Collectible (1/6)", amount: 2540.00, checked: false },
+  { id: "chk_dec11_p2", group: "Mid-December (Dec 7–15)", date: "Dec 11", accountId: "p2", label: "Mel 2 — Monthly Payment (2/12)", amount: 1191.69, checked: false },
+  { id: "chk_dec14_c1", group: "Mid-December (Dec 7–15)", date: "Dec 14", accountId: "c1", label: "Senna — Weekly Collectible (7/13)", amount: 470.00, checked: false },
+  { id: "chk_dec15_p1", group: "Mid-December (Dec 7–15)", date: "Dec 15", accountId: "p1", label: "Mel 1 — Monthly Payment (2/6)", amount: 1180.19, checked: false },
+
+  // Late December (Dec 21 - 30)
+  { id: "chk_dec21_c1", group: "Late December (Dec 21–30)", date: "Dec 21", accountId: "c1", label: "Senna — Weekly Collectible (8/13)", amount: 470.00, checked: false },
+  { id: "chk_dec22_c2", group: "Late December (Dec 21–30)", date: "Dec 22", accountId: "c2", label: "Lyn — Monthly Collectible (2/3)", amount: 1295.00, checked: false },
+  { id: "chk_dec22_c4", group: "Late December (Dec 21–30)", date: "Dec 22", accountId: "c4", label: "Josephine — Monthly Collectible (2/6)", amount: 2100.00, checked: false },
+  { id: "chk_dec24_c8", group: "Late December (Dec 21–30)", date: "Dec 24", accountId: "c8", label: "Roweliza — First Collectible (1/3)", amount: 9800.00, checked: false },
+  { id: "chk_dec28_c1", group: "Late December (Dec 21–30)", date: "Dec 28", accountId: "c1", label: "Senna — Weekly Collectible (9/13)", amount: 470.00, checked: false },
+  { id: "chk_dec30_c9", group: "Late December (Dec 21–30)", date: "Dec 30", accountId: "c9", label: "Ramil — First Collectible (1/3)", amount: 1986.00, checked: false },
+
+  // Early January (Jan 4 - 5)
+  { id: "chk_jan4_p3", group: "Early January (Jan 4–5)", date: "Jan 4", accountId: "p3", label: "Mel 3 — First Payment (1/6)", amount: 961.80, checked: false },
+  { id: "chk_jan4_c1", group: "Early January (Jan 4–5)", date: "Jan 4", accountId: "c1", label: "Senna — Weekly Collectible (10/13)", amount: 470.00, checked: false },
+  { id: "chk_jan4_c5", group: "Early January (Jan 4–5)", date: "Jan 4", accountId: "c5", label: "Ramy — Monthly Collectible (2/3)", amount: 1600.00, checked: false },
+  { id: "chk_jan4_c7", group: "Early January (Jan 4–5)", date: "Jan 4", accountId: "c7", label: "Manuel — First Collectible (1/6)", amount: 3166.00, checked: false },
+  { id: "chk_jan5_s1", group: "Early January (Jan 4–5)", date: "Jan 5", accountId: "s1", label: "SPayLater: Berocca & Bag (3/3 Final)", amount: 582.66, checked: false },
+  { id: "chk_jan5_s2", group: "Early January (Jan 4–5)", date: "Jan 5", accountId: "s2", label: "SPayLater: Realme Phone (6/12)", amount: 959.85, checked: false },
+  { id: "chk_jan5_s3", group: "Early January (Jan 4–5)", date: "Jan 5", accountId: "s3", label: "SPayLater: Shoes (2/6)", amount: 1144.28, checked: false },
+
+  // Mid–Late January (Jan 10 - 30)
+  { id: "chk_jan10_c6", group: "Mid–Late January (Jan 10–30)", date: "Jan 10", accountId: "c6", label: "Raylord — Monthly Collectible (2/6)", amount: 2540.00, checked: false },
+  { id: "chk_jan11_p2", group: "Mid–Late January (Jan 10–30)", date: "Jan 11", accountId: "p2", label: "Mel 2 — Monthly Payment (3/12)", amount: 1191.69, checked: false },
+  { id: "chk_jan11_c1", group: "Mid–Late January (Jan 10–30)", date: "Jan 11", accountId: "c1", label: "Senna — Weekly Collectible (11/13)", amount: 470.00, checked: false },
+  { id: "chk_jan13_p4", group: "Mid–Late January (Jan 10–30)", date: "Jan 13", accountId: "p4", label: "Mel 4 — Monthly Payment (1/6)", amount: 2077.00, checked: false },
+  { id: "chk_jan15_p1", group: "Mid–Late January (Jan 10–30)", date: "Jan 15", accountId: "p1", label: "Mel 1 — Monthly Payment (3/6)", amount: 1180.19, checked: false },
+  { id: "chk_jan18_c1", group: "Mid–Late January (Jan 10–30)", date: "Jan 18", accountId: "c1", label: "Senna — Weekly Collectible (12/13)", amount: 470.00, checked: false },
+  { id: "chk_jan22_c2", group: "Mid–Late January (Jan 10–30)", date: "Jan 22", accountId: "c2", label: "Lyn — Monthly Collectible (3/3 Final)", amount: 1295.00, checked: false },
+  { id: "chk_jan22_c4", group: "Mid–Late January (Jan 10–30)", date: "Jan 22", accountId: "c4", label: "Josephine — Monthly Collectible (3/6)", amount: 2100.00, checked: false },
+  { id: "chk_jan22_camp", group: "Mid–Late January (Jan 10–30)", date: "Jan 22", accountId: "camp", label: "Campaner — Monthly Collectible (1/3)", amount: 3126.00, checked: false },
+  { id: "chk_jan23_sher", group: "Mid–Late January (Jan 10–30)", date: "Jan 23", accountId: "sher", label: "Sheralyn — Monthly Collectible (1/6)", amount: 2623.00, checked: false },
+  { id: "chk_jan24_c8", group: "Mid–Late January (Jan 10–30)", date: "Jan 24", accountId: "c8", label: "Roweliza — Monthly Collectible (2/3)", amount: 9800.00, checked: false },
+  { id: "chk_jan25_c1", group: "Mid–Late January (Jan 10–30)", date: "Jan 25", accountId: "c1", label: "Senna — Final Weekly Collectible (13/13)", amount: 470.00, checked: false },
+  { id: "chk_jan30_c9", group: "Mid–Late January (Jan 10–30)", date: "Jan 30", accountId: "c9", label: "Ramil — Monthly Collectible (2/3)", amount: 1986.00, checked: false }
+];
+
+function loadState() {
+  try {
+    const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+    if (rawV2) return JSON.parse(rawV2);
+    const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+    if (rawV1) return JSON.parse(rawV1);
+  } catch (e) {}
+  return {
+    accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
+    checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+    activeTab: "schedule",
+    filterType: "all",
+    hideChecked: false
+  };
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function esc(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fmt(num) {
+  return "₱" + Number(num || 0).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function getAccount(id) {
+  return state.accounts.find(a => a.id === id);
+}
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function formatShortDate(dateObj) {
+  return `${MONTHS_SHORT[dateObj.getMonth()]} ${dateObj.getDate()}`;
+}
+
+function formatFullDate(dateObj) {
+  return `${MONTHS_SHORT[dateObj.getMonth()]} ${dateObj.getDate()}, ${dateObj.getFullYear()}`;
+}
+
+function getGroupForDate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = dateObj.getMonth();
+  const d = dateObj.getDate();
+  if (y === 2026 && m === 11) {
+    if (d <= 15) return "Mid-December (Dec 7–15)";
+    return "Late December (Dec 21–30)";
+  }
+  if (y === 2027 && m === 0) {
+    if (d <= 5) return "Early January (Jan 4–5)";
+    return "Mid–Late January (Jan 10–30)";
+  }
+  return `${MONTHS_FULL[m]} ${y}`;
+}
+
+function addMonthsClamped(baseDate, monthsToAdd, targetDay) {
+  const year = baseDate.getFullYear();
+  const month = baseDate.getMonth() + monthsToAdd;
+  const firstOfTarget = new Date(year, month, 1);
+  const daysInTargetMonth = new Date(firstOfTarget.getFullYear(), firstOfTarget.getMonth() + 1, 0).getDate();
+  const day = Math.min(targetDay, daysInTargetMonth);
+  return new Date(firstOfTarget.getFullYear(), firstOfTarget.getMonth(), day);
+}
+
+function generateScheduleForAccount(acc, startDateStr, frequency) {
+  const remTerms = Math.max(0, acc.totalTerms - acc.paidTerms);
+  if (remTerms === 0 || !startDateStr) return [];
+
+  const parts = startDateStr.split("-").map(Number);
+  const baseDate = new Date(parts[0], parts[1] - 1, parts[2]);
+  const targetDay = baseDate.getDate();
+  const items = [];
+
+  for (let i = 0; i < remTerms; i++) {
+    let dt;
+    if (frequency === "weekly") {
+      dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (i * 7));
+    } else if (frequency === "onetime") {
+      dt = baseDate;
+    } else {
+      dt = addMonthsClamped(baseDate, i, targetDay);
+    }
+
+    const termNum = acc.paidTerms + i + 1;
+    const isFinal = termNum === acc.totalTerms && acc.totalTerms > 1;
+    const typeText = acc.category === "collectible" ? "Collectible" : "Payment";
+    const suffix = isFinal ? " Final" : "";
+
+    items.push({
+      id: `chk_${acc.id}_${termNum}_${Date.now()}_${i}`,
+      group: getGroupForDate(dt),
+      date: formatShortDate(dt),
+      accountId: acc.id,
+      label: `${acc.name} — ${typeText} (${termNum}/${acc.totalTerms}${suffix})`,
+      amount: acc.installment,
+      checked: false
+    });
+
+    if (frequency === "onetime") break;
+  }
+  return items;
+}
+
+function calcTotals() {
+  let collectRem = 0;
+  let personalLoanRem = 0;
+  let spayRem = 0;
+  let activeCollectCount = 0;
+  let activePersonalCount = 0;
+
+  state.accounts.forEach(acc => {
+    const remTerms = Math.max(0, acc.totalTerms - acc.paidTerms);
+    const remAmt = remTerms * acc.installment;
+    if (acc.category === "collectible") {
+      collectRem += remAmt;
+      if (remTerms > 0) activeCollectCount++;
+    } else if (acc.category === "personal") {
+      personalLoanRem += remAmt;
+      if (remTerms > 0) activePersonalCount++;
+    } else if (acc.category === "spaylater") {
+      spayRem += remAmt;
+      if (remTerms > 0) activePersonalCount++;
+    }
+  });
+
+  const checkedItems = state.checklist.filter(i => i.checked);
+  const checkedTotal = checkedItems.reduce((s, i) => s + i.amount, 0);
+
+  return {
+    collectRem,
+    personalLoanRem,
+    spayRem,
+    personalTotalRem: personalLoanRem + spayRem,
+    activeCollectCount,
+    activePersonalCount,
+    checkedCount: checkedItems.length,
+    totalChecklist: state.checklist.length,
+    checkedTotal
+  };
+}
+
+function renderSummary() {
+  const t = calcTotals();
+  document.getElementById("summaryGrid").innerHTML = `
+    <div class="summary-card">
+      <div class="summary-label">Client Collectibles</div>
+      <div class="summary-val val-collect">${fmt(t.collectRem)}</div>
+      <div class="summary-sub">${t.activeCollectCount} active accounts</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Personal Obligations</div>
+      <div class="summary-val val-personal">${fmt(t.personalTotalRem)}</div>
+      <div class="summary-sub">Loans ${fmt(t.personalLoanRem)} • SPay ${fmt(t.spayRem)}</div>
+    </div>
+    <div class="summary-card full">
+      <div>
+        <div class="summary-label">Checklist Progress</div>
+        <div class="summary-sub">${t.checkedCount} of ${t.totalChecklist} scheduled items ticked</div>
+      </div>
+      <div class="summary-val val-done" style="margin:0;font-size:1.08rem;">${fmt(t.checkedTotal)} checked</div>
+    </div>
+  `;
+}
+
+function toggleChecklistItem(itemId) {
+  const item = state.checklist.find(i => i.id === itemId);
+  if (!item) return;
+  item.checked = !item.checked;
+
+  const acc = getAccount(item.accountId);
+  if (acc) {
+    if (item.checked) {
+      acc.paidTerms = Math.min(acc.totalTerms, acc.paidTerms + 1);
+    } else {
+      acc.paidTerms = Math.max(0, acc.paidTerms - 1);
+    }
+  }
+  saveState();
+  render();
+}
+
+function adjustTerm(accountId, delta) {
+  const acc = getAccount(accountId);
+  if (!acc) return;
+  acc.paidTerms = Math.max(0, Math.min(acc.totalTerms, acc.paidTerms + delta));
+  saveState();
+  render();
+}
+
+function renderSchedule() {
+  const groups = [];
+  const groupMap = {};
+
+  state.checklist.forEach(item => {
+    const acc = getAccount(item.accountId);
+    const cat = item.categoryOverride || (acc ? acc.category : "collectible");
+    if (state.filterType === "collectible" && cat !== "collectible") return;
+    if (state.filterType === "personal" && cat === "collectible") return;
+    if (state.hideChecked && item.checked) return;
+
+    if (!groupMap[item.group]) {
+      groupMap[item.group] = [];
+      groups.push(item.group);
+    }
+    groupMap[item.group].push({ item, acc, cat });
+  });
+
+  let html = `
+    <div class="filter-bar">
+      <button class="chip ${state.filterType === 'all' ? 'active' : ''}" onclick="setFilter('all')">All Items</button>
+      <button class="chip ${state.filterType === 'collectible' ? 'active' : ''}" onclick="setFilter('collectible')">Collectibles Only</button>
+      <button class="chip ${state.filterType === 'personal' ? 'active' : ''}" onclick="setFilter('personal')">Personal & SPayLater</button>
+      <button class="chip ${state.hideChecked ? 'active' : ''}" onclick="toggleHideChecked()">${state.hideChecked ? 'Showing Unchecked' : 'Hide Checked'}</button>
+    </div>
+  `;
+
+  if (groups.length === 0) {
+    html += `<div class="empty-msg">No checklist items match this filter. Tap <strong>+ Add New</strong> above to add one.</div>`;
+    return html;
+  }
+
+  groups.forEach(g => {
+    const entries = groupMap[g];
+    const pendingSum = entries.filter(e => !e.item.checked).reduce((s, e) => s + e.item.amount, 0);
+    html += `
+      <div class="section-header">
+        <span class="section-title">${esc(g)}</span>
+        <span class="section-total">Pending: ${fmt(pendingSum)}</span>
+      </div>
+    `;
+    entries.forEach(({ item, cat }) => {
+      const pillClass = cat === "collectible" ? "pill-collect" : (cat === "spaylater" ? "pill-spay" : "pill-personal");
+      const pillText = cat === "collectible" ? "Collect" : (cat === "spaylater" ? "SPayLater" : "Personal");
+      html += `
+        <div class="check-row ${item.checked ? 'checked' : ''}">
+          <div class="check-main" onclick="toggleChecklistItem('${esc(item.id)}')">
+            <div class="checkbox-box">${item.checked ? '✓' : ''}</div>
+            <div class="check-info">
+              <div class="check-title">
+                <span>${esc(item.date)}: ${esc(item.label)}</span>
+                <span class="pill ${pillClass}">${pillText}</span>
+              </div>
+            </div>
+            <div class="check-amount">${fmt(item.amount)}</div>
+          </div>
+          <button class="icon-btn" title="Edit item" onclick="openEditChecklistModal('${esc(item.id)}')">✏️</button>
+        </div>
+      `;
+    });
+  });
+
+  return html;
+}
+
+function renderAccounts(filterCat) {
+  const list = state.accounts.filter(a => {
+    if (filterCat === "collectible") return a.category === "collectible";
+    return a.category === "personal" || a.category === "spaylater";
+  });
+
+  if (list.length === 0) {
+    return `<div class="empty-msg">No accounts in this category yet. Tap <strong>+ Add New</strong> to add one.</div>`;
+  }
+
+  return list.map(acc => {
+    const remTerms = Math.max(0, acc.totalTerms - acc.paidTerms);
+    const remAmt = remTerms * acc.installment;
+    const pct = acc.totalTerms > 0 ? Math.round((acc.paidTerms / acc.totalTerms) * 100) : 100;
+    const isSettled = remTerms === 0;
+    const pillClass = isSettled ? "pill-done" : (acc.category === "collectible" ? "pill-collect" : (acc.category === "spaylater" ? "pill-spay" : "pill-personal"));
+    const badgeLabel = isSettled ? "Settled" : acc.scheduleLabel;
+
+    return `
+      <div class="account-card">
+        <div class="account-top">
+          <div>
+            <div class="account-name">${esc(acc.name)} <span class="pill ${pillClass}">${esc(badgeLabel)}</span></div>
+            <div class="account-sub">${fmt(acc.installment)} / term ${acc.principal ? '• Principal ' + fmt(acc.principal) : ''}</div>
+            ${acc.notes ? `<div class="account-sub">${esc(acc.notes)}</div>` : ''}
+          </div>
+          <div class="account-bal">
+            <div class="account-bal-val">${fmt(remAmt)}</div>
+            <div class="account-bal-lbl">Remaining</div>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span>Paid: ${acc.paidTerms} / ${acc.totalTerms} (${pct}%)</span>
+            <span>Next: ${isSettled ? 'Done' : esc(acc.nextDue)}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%; background:${isSettled ? '#15803d' : '#0f766e'};"></div>
+          </div>
+        </div>
+        <div class="account-actions">
+          <div class="action-group">
+            <button class="btn" onclick="openEditAccountModal('${esc(acc.id)}')">✏️ Edit</button>
+            <button class="btn btn-danger" onclick="deleteAccount('${esc(acc.id)}')">Delete</button>
+          </div>
+          <div class="action-group">
+            <button class="btn" onclick="adjustTerm('${esc(acc.id)}', -1)" ${acc.paidTerms <= 0 ? 'disabled' : ''}>-1</button>
+            <button class="btn btn-primary" onclick="adjustTerm('${esc(acc.id)}', 1)" ${isSettled ? 'disabled' : ''}>+1 Paid</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderManage() {
+  return `
+    <div class="panel">
+      <h3>Quick Actions</h3>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 10px;">
+        Add a new recurring client collectible, personal loan, SPayLater item, or a single one-off checklist reminder.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="openAddModal('loan')">+ Add Loan / Collectible</button>
+        <button class="btn" onclick="openAddModal('single')">+ Add Single Checklist Item</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Backup & Reset</h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 10px;">
+        Your progress and edits save automatically in this browser. Download a JSON backup anytime before clearing browser history or switching devices.
+      </p>
+      <div class="btn-row">
+        <button class="btn" onclick="exportBackup()">Download JSON Backup</button>
+        <button class="btn" onclick="document.getElementById('importFile').click()">Restore Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+        <button class="btn btn-danger" onclick="resetTracker()">Reset to Original</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ================= MODALS ================= */
+
+function openModal(html) {
+  document.getElementById("modalCard").innerHTML = html;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+
+function handleBackdropClick(e) {
+  if (e.target.id === "modalBackdrop") closeModal();
+}
+
+function openAddModal(mode = "loan") {
+  if (mode === "single") {
+    openModal(`
+      <div class="modal-header">
+        <h2>Add Single Checklist Item</h2>
+        <button class="close-modal" onclick="closeModal()">✕</button>
+      </div>
+      <div class="filter-bar" style="margin-bottom:10px;">
+        <button class="chip" onclick="openAddModal('loan')">Full Loan / Collectible</button>
+        <button class="chip active" onclick="openAddModal('single')">One-Time Checklist Item</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Description / Label</label>
+          <input id="sLabel" placeholder="e.g., Mia — Cash Collectible" />
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="sCat">
+            <option value="collectible">Collectible</option>
+            <option value="personal">Personal Loan</option>
+            <option value="spaylater">SPayLater</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (₱)</label>
+          <input id="sAmount" type="number" step="0.01" placeholder="1500.00" />
+        </div>
+        <div class="form-group">
+          <label>Due Date Label (e.g., Dec 18)</label>
+          <input id="sDate" placeholder="Dec 18" />
+        </div>
+        <div class="form-group">
+          <label>Section Group</label>
+          <input id="sGroup" value="Late December (Dec 21–30)" placeholder="e.g., January 2027" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveSingleChecklistItem()">Save Checklist Item</button>
+        <button class="btn" onclick="closeModal()">Cancel</button>
+      </div>
+    `);
+    return;
+  }
+
+  openModal(`
+    <div class="modal-header">
+      <h2>Add Loan or Collectible</h2>
+      <button class="close-modal" onclick="closeModal()">✕</button>
+    </div>
+    <div class="filter-bar" style="margin-bottom:10px;">
+      <button class="chip active" onclick="openAddModal('loan')">Full Loan / Collectible</button>
+      <button class="chip" onclick="openAddModal('single')">One-Time Checklist Item</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Client or Loan Name *</label>
+        <input id="mName" placeholder="e.g., Mia or Mel 5" />
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="mCat">
+          <option value="collectible">Client Collectible</option>
+          <option value="personal">Personal Loan</option>
+          <option value="spaylater">SPayLater</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Installment per Term (₱) *</label>
+        <input id="mInst" type="number" step="0.01" placeholder="1500.00" />
+      </div>
+      <div class="form-group">
+        <label>Principal Amount (₱, optional)</label>
+        <input id="mPrin" type="number" step="0.01" placeholder="5000" />
+      </div>
+      <div class="form-group">
+        <label>Frequency *</label>
+        <select id="mFreq">
+          <option value="monthly">Monthly</option>
+          <option value="weekly">Weekly</option>
+          <option value="onetime">One-Time</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Total Terms *</label>
+        <input id="mTotal" type="number" min="1" value="6" />
+      </div>
+      <div class="form-group">
+        <label>Already Paid Terms</label>
+        <input id="mPaid" type="number" min="0" value="0" />
+      </div>
+      <div class="form-group full">
+        <label>Next / First Unpaid Due Date *</label>
+        <input id="mStartDate" type="date" value="2027-01-13" />
+        <div class="hint-text">Automatically adds all remaining due dates to your Checklist tab.</div>
+      </div>
+      <div class="form-group full">
+        <label>Notes (optional)</label>
+        <input id="mNotes" placeholder="e.g., Net remittance, cut already deducted" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveNewLoan()">Save & Generate Checklist</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+
+function saveNewLoan() {
+  const name = document.getElementById("mName").value.trim();
+  const category = document.getElementById("mCat").value;
+  const installment = parseFloat(document.getElementById("mInst").value);
+  const principal = parseFloat(document.getElementById("mPrin").value) || 0;
+  const frequency = document.getElementById("mFreq").value;
+  const totalTerms = Math.max(1, parseInt(document.getElementById("mTotal").value, 10) || 1);
+  const paidTerms = Math.max(0, Math.min(totalTerms, parseInt(document.getElementById("mPaid").value, 10) || 0));
+  const startDateStr = document.getElementById("mStartDate").value;
+  const notes = document.getElementById("mNotes").value.trim();
+
+  if (!name || isNaN(installment) || installment <= 0) {
+    alert("Please enter a valid name and installment amount.");
+    return;
+  }
+  if (!startDateStr) {
+    alert("Please pick the next due date.");
+    return;
+  }
+
+  const parts = startDateStr.split("-").map(Number);
+  const firstDt = new Date(parts[0], parts[1] - 1, parts[2]);
+  const day = firstDt.getDate();
+  const suffix = (day % 10 === 1 && day !== 11) ? "st" : (day % 10 === 2 && day !== 12) ? "nd" : (day % 10 === 3 && day !== 13) ? "rd" : "th";
+
+  let scheduleLabel = `Every ${day}${suffix}`;
+  if (frequency === "weekly") {
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    scheduleLabel = `Weekly (${days[firstDt.getDay()]})`;
+  } else if (frequency === "onetime") {
+    scheduleLabel = "One-time";
+  }
+
+  const id = "acc_" + Date.now();
+  const newAcc = {
+    id,
+    name,
+    category,
+    principal,
+    installment,
+    totalTerms,
+    paidTerms,
+    scheduleLabel,
+    nextDue: paidTerms >= totalTerms ? "Settled" : formatFullDate(firstDt),
+    notes
+  };
+
+  state.accounts.push(newAcc);
+  const generatedItems = generateScheduleForAccount(newAcc, startDateStr, frequency);
+  state.checklist.push(...generatedItems);
+
+  saveState();
+  closeModal();
+  state.activeTab = "schedule";
+  render();
+}
+
+function saveSingleChecklistItem() {
+  const label = document.getElementById("sLabel").value.trim();
+  const categoryOverride = document.getElementById("sCat").value;
+  const amount = parseFloat(document.getElementById("sAmount").value);
+  const date = document.getElementById("sDate").value.trim() || "Upcoming";
+  const group = document.getElementById("sGroup").value.trim() || "Added Items";
+
+  if (!label || isNaN(amount) || amount <= 0) {
+    alert("Please enter a description and valid amount.");
+    return;
+  }
+
+  state.checklist.push({
+    id: "chk_single_" + Date.now(),
+    group,
+    date,
+    accountId: "",
+    categoryOverride,
+    label,
+    amount,
+    checked: false
+  });
+
+  saveState();
+  closeModal();
+  state.activeTab = "schedule";
+  render();
+}
+
+function openEditAccountModal(accountId) {
+  const acc = getAccount(accountId);
+  if (!acc) return;
+
+  openModal(`
+    <div class="modal-header">
+      <h2>Edit ${esc(acc.name)}</h2>
+      <button class="close-modal" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Name</label>
+        <input id="eName" value="${esc(acc.name)}" />
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="eCat">
+          <option value="collectible" ${acc.category === 'collectible' ? 'selected' : ''}>Client Collectible</option>
+          <option value="personal" ${acc.category === 'personal' ? 'selected' : ''}>Personal Loan</option>
+          <option value="spaylater" ${acc.category === 'spaylater' ? 'selected' : ''}>SPayLater</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Installment Amount (₱)</label>
+        <input id="eInst" type="number" step="0.01" value="${acc.installment}" />
+      </div>
+      <div class="form-group">
+        <label>Principal (₱)</label>
+        <input id="ePrin" type="number" step="0.01" value="${acc.principal || 0}" />
+      </div>
+      <div class="form-group">
+        <label>Schedule Label</label>
+        <input id="eSched" value="${esc(acc.scheduleLabel)}" />
+      </div>
+      <div class="form-group">
+        <label>Total Terms</label>
+        <input id="eTotal" type="number" min="1" value="${acc.totalTerms}" />
+      </div>
+      <div class="form-group">
+        <label>Paid Terms</label>
+        <input id="ePaid" type="number" min="0" value="${acc.paidTerms}" />
+      </div>
+      <div class="form-group full">
+        <label>Next Due Date Text</label>
+        <input id="eNextDue" value="${esc(acc.nextDue)}" />
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <input id="eNotes" value="${esc(acc.notes || '')}" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveEditedAccount('${esc(acc.id)}')">Save Changes</button
